@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Close your eyes · 江淮</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", sans-serif;
+            min-height: 100vh;
+            background: #1a1a2e;
+            transition: background 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            transition: opacity 0.8s ease;
+        }
+        body[data-atmosphere="warm_deep"] { background: #2a1a12; }
+        body[data-atmosphere="warm_deep"]::before { background: radial-gradient(circle at 40% 30%, rgba(200,130,70,0.4), rgba(150,80,40,0.2) 60%, transparent 85%); }
+        body[data-atmosphere="warm_light"] { background: #3a2a1e; }
+        body[data-atmosphere="warm_light"]::before { background: radial-gradient(circle at 50% 40%, rgba(240,190,120,0.35), rgba(200,140,80,0.15) 65%, transparent 85%); }
+        body[data-atmosphere="cold"] { background: #0e1217; }
+        body[data-atmosphere="cold"]::before { background: radial-gradient(circle at 50% 30%, rgba(60,90,120,0.4), rgba(35,55,75,0.2) 70%, transparent 90%); }
+        body[data-atmosphere="blue_hour"] { background: #0a111a; }
+        body[data-atmosphere="blue_hour"]::before { background: radial-gradient(circle at 50% 50%, rgba(70,120,170,0.45), rgba(40,65,95,0.3) 70%, transparent 90%); }
+        body[data-atmosphere="blue_hour"] .story-text { color: #c8daf0; text-shadow: 0 0 20px rgba(100,150,200,0.2); }
+        body[data-atmosphere="neutral"] { background: #1a1a2e; }
+        body[data-atmosphere="neutral"]::before { background: radial-gradient(circle at 50% 40%, rgba(100,100,130,0.2), transparent 70%); }
+
+        .game-container { max-width: 780px; margin: 0 auto; padding: 60px 32px 100px; position: relative; z-index: 2; min-height: 100vh; }
+        .start-screen { text-align: center; max-width: 560px; margin: 0 auto; padding: 80px 24px; }
+        .start-screen h2 { font-weight: 400; font-size: 42px; margin-bottom: 20px; font-style: italic; color: #e8e0d5; }
+        .start-screen p { color: #b0a089; margin-bottom: 40px; line-height: 1.8; }
+        .start-btn { background: rgba(176,160,137,0.2); border: 1px solid rgba(255,255,255,0.2); color: #e8e0d5; padding: 12px 36px; font-size: 15px; border-radius: 40px; cursor: pointer; margin: 20px 0 48px; transition: all 0.2s; }
+        .start-btn:hover { background: rgba(176,160,137,0.4); border-color: #b0a089; }
+        .game-header { text-align: center; margin-bottom: 48px; opacity: 0.7; }
+        .game-title { font-size: 34px; font-weight: 400; letter-spacing: 6px; color: #e8e0d5; margin-bottom: 8px; font-style: italic; }
+        .game-author { font-size: 11px; letter-spacing: 3px; color: #b0a089; text-transform: uppercase; }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; margin-bottom: 48px; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 12px; }
+        .stat-item { display: flex; align-items: center; gap: 12px; color: #b0a089; }
+        .progress-bar { width: 80px; height: 1px; background: rgba(255,255,255,0.2); overflow: hidden; }
+        .progress-fill { height: 100%; background: #b0a089; width: 0%; transition: width 0.3s ease; }
+        .progress-text { color: #b0a089; font-size: 11px; }
+        .chapter-badge { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: #b0a089; margin-bottom: 24px; opacity: 0.6; }
+        .scene-name { font-size: 13px; font-weight: 400; letter-spacing: 2px; color: #c8bcac; margin-bottom: 6px; text-transform: uppercase; opacity: 0.6; }
+        .scene-desc { font-size: 12px; color: #9b8e7c; margin-bottom: 40px; font-style: italic; opacity: 0.5; }
+        .speaker { font-size: 15px; font-weight: 500; letter-spacing: 2px; color: #c8bcac; margin-bottom: 16px; text-transform: uppercase; opacity: 0.8; }
+        .story-text { font-size: 20px; line-height: 1.85; margin-bottom: 48px; white-space: pre-wrap; word-break: break-word; color: #e8e0d5; font-weight: 400; }
+        .story-text.system { color: #9b8e7c; font-style: italic; font-size: 18px; }
+        .choices-area { margin-top: 32px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .choice-btn { display: block; width: 100%; text-align: left; background: rgba(0,0,0,0.3); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 14px 24px; margin-bottom: 12px; font-size: 16px; font-family: inherit; color: #e8e0d5; cursor: pointer; transition: all 0.2s ease; }
+        .choice-btn:hover { border-color: #b0a089; background: rgba(176,160,137,0.15); transform: translateX(4px); }
+        .continue-area { text-align: center; padding: 32px 0 16px; cursor: pointer; }
+        .continue-hint { display: inline-block; color: #b0a089; font-size: 11px; letter-spacing: 3px; border-bottom: 1px solid rgba(176,160,137,0.4); padding-bottom: 6px; }
+        .control-bar { position: fixed; bottom: 24px; right: 24px; display: flex; gap: 12px; z-index: 100; }
+        .ctrl-btn { background: rgba(0,0,0,0.5); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15); padding: 8px 18px; border-radius: 40px; font-size: 11px; cursor: pointer; color: #e8e0d5; transition: all 0.2s; }
+        .ctrl-btn:hover { background: rgba(176,160,137,0.3); border-color: #b0a089; }
+        .info-sidebar { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 16px; z-index: 100; width: 240px; }
+        .info-card { background: rgba(0,0,0,0.5); backdrop-filter: blur(12px); border-radius: 20px; padding: 16px; border: 1px solid rgba(255,255,255,0.08); }
+        .card-title { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #b0a089; margin-bottom: 12px; }
+        .save-list, .achievement-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+        .save-item, .achievement-item { background: rgba(255,255,255,0.05); border-radius: 12px; padding: 8px 12px; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+        .save-item:hover { background: rgba(176,160,137,0.2); }
+        .save-title { font-weight: 500; margin-bottom: 2px; color: #e8e0d5; }
+        .save-detail { font-size: 10px; color: #9b8e7c; }
+        .achievement-item.locked { opacity: 0.4; }
+        .new-save-btn { width: 100%; background: rgba(176,160,137,0.2); border: 1px solid rgba(255,255,255,0.1); color: #e8e0d5; padding: 6px 12px; border-radius: 40px; cursor: pointer; margin-top: 10px; font-size: 10px; }
+        .new-save-btn:hover { background: rgba(176,160,137,0.4); }
+        .scene-transition-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.6); backdrop-filter: blur(16px); color: #e8e0d5; padding: 20px 40px; border-radius: 60px; text-align: center; z-index: 200; opacity: 0; transition: opacity 0.4s ease; pointer-events: none; border: 1px solid rgba(255,255,255,0.1); }
+        .toast-name { font-size: 16px; letter-spacing: 3px; margin-bottom: 4px; }
+        .toast-desc { font-size: 11px; opacity: 0.6; }
+        .hidden { display: none; }
+        body.ending .story-text { text-align: center; }
+        body.ending .speaker { text-align: center; font-size: 24px; margin-bottom: 24px; }
+        @media (max-width: 860px) { .game-container { padding: 40px 20px; } .info-sidebar { display: none; } .game-title { font-size: 28px; } .story-text { font-size: 18px; } .speaker { font-size: 13px; } }
+    </style>
+</head>
+<body data-atmosphere="neutral">
+
+    <div class="game-container">
+        <div id="startScreen" class="start-screen">
+            <h2>Close your eyes</h2>
+            <p>分手后的两个人，继续过着按部就班的日子。<br>只有手机里的对话框知道，有些联系从未真正断开。</p>
+            <button class="start-btn" id="startBtn">开始阅读 →</button>
+            <div style="display: flex; gap: 16px; justify-content: center; margin-top: 20px;">
+                <div class="info-card" style="position: static; transform: none; width: auto;">
+                    <div class="card-title">📚 存档</div>
+                    <div id="startSaveList" class="save-list" style="max-height: 160px;"></div>
+                    <button id="startClearSavesBtn" class="new-save-btn">清除</button>
+                </div>
+                <div class="info-card" style="position: static; transform: none; width: auto;">
+                    <div class="card-title">🏆 成就</div>
+                    <div id="startAchievementList" class="achievement-list" style="max-height: 160px;"></div>
+                </div>
+            </div>
+            <div style="margin-top: 40px; font-size: 11px; color: #b0a089;">江淮 · 著</div>
+        </div>
+
+        <div id="gameInterface" class="hidden">
+            <div class="game-header">
+                <div class="game-title">Close your eyes</div>
+                <div class="game-author">江淮</div>
+            </div>
+            <div class="status-bar">
+                <div class="stat-item">
+                    <span id="statLabel">距离感</span>
+                    <div class="progress-bar"><div class="progress-fill" id="statFill"></div></div>
+                    <span id="statValue">50</span>
+                </div>
+                <div class="progress-text" id="progressText">0%</div>
+            </div>
+            <div>
+                <div id="chapterBadge" class="chapter-badge"></div>
+                <div id="sceneArea"></div>
+                <div id="speaker" class="speaker"></div>
+                <div id="storyText" class="story-text"></div>
+                <div id="choicesArea" class="choices-area"></div>
+                <div id="continueArea" class="continue-area hidden">
+                    <span class="continue-hint">▼ 继续阅读 ▼</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="info-sidebar" id="infoSidebar">
+        <div class="info-card">
+            <div class="card-title">📚 快速读档</div>
+            <div id="gameSaveList" class="save-list"></div>
+        </div>
+        <div class="info-card">
+            <div class="card-title">🏆 成就</div>
+            <div id="gameAchievementList" class="achievement-list"></div>
+        </div>
+    </div>
+
+    <div class="control-bar">
+        <button class="ctrl-btn" id="backBtn">◀ 后退</button>
+        <button class="ctrl-btn" id="saveCurrentBtn">💾 存档</button>
+        <button class="ctrl-btn" id="resetGameBtn">🏠 首页</button>
+    </div>
+
+    <div id="sceneToast" class="scene-transition-toast hidden">
+        <div class="toast-name" id="toastName"></div>
+        <div class="toast-desc" id="toastDesc"></div>
+    </div>
+
+    <script>
+       // ==================== 音频配置 ====================
+let barAudio = null;       // 酒吧爵士乐
+let barSoftAudio = null;   // 酒吧门外柔和版
+let lakeAudio = null;      // 湖边钢琴曲
+let rainAudio = null;      // 雨声
+let ambianceAudio = null;  // 忧郁氛围音乐
+let currentAudioType = null;
+
+function initAudio() {
+    try {
+        // 1. 酒吧爵士乐
+        barAudio = new Audio("jazz-bar.mp3");
+        barAudio.loop = true;
+        barAudio.volume = 0.25;
+        
+        // 2. 酒吧门外柔和版
+        barSoftAudio = new Audio("jazz-bar-soft.mp3");
+        barSoftAudio.loop = true;
+        barSoftAudio.volume = 0.2;
+        
+        // 3. 湖边钢琴曲
+        lakeAudio = new Audio("lake-piano.mp3");
+        lakeAudio.loop = true;
+        lakeAudio.volume = 0.3;
+        
+        // 4. 雨声
+        rainAudio = new Audio("rain-sound.mp3");
+        rainAudio.loop = true;
+        rainAudio.volume = 0.3;
+        
+        // 5. 忧郁氛围音乐
+        ambianceAudio = new Audio("sad-piano.mp3");
+        ambianceAudio.loop = true;
+        ambianceAudio.volume = 0.2;
+        
+        console.log("✅ 所有音频已加载");
+    } catch(e) {
+        console.log("音频加载失败:", e);
+    }
+}
+
+function stopAllAudio() {
+    if (barAudio) { barAudio.pause(); barAudio.currentTime = 0; }
+    if (barSoftAudio) { barSoftAudio.pause(); barSoftAudio.currentTime = 0; }
+    if (lakeAudio) { lakeAudio.pause(); lakeAudio.currentTime = 0; }
+    if (rainAudio) { rainAudio.pause(); rainAudio.currentTime = 0; }
+    if (ambianceAudio) { ambianceAudio.pause(); ambianceAudio.currentTime = 0; }
+    currentAudioType = null;
+}
+
+function playBarMusic() {
+    if (!barAudio) return;
+    if (currentAudioType === "bar") return;
+    stopAllAudio();
+    barAudio.play().then(() => {
+        currentAudioType = "bar";
+        console.log("🎵 酒吧爵士乐");
+    }).catch(e => console.log("酒吧音乐播放失败:", e));
+}
+
+function playBarSoftMusic() {
+    if (!barSoftAudio) { playBarMusic(); return; }
+    if (currentAudioType === "barSoft") return;
+    stopAllAudio();
+    barSoftAudio.play().then(() => {
+        currentAudioType = "barSoft";
+        console.log("🎵 酒吧门外柔和爵士");
+    }).catch(e => console.log("酒吧门外音乐播放失败:", e));
+}
+
+function playLakeMusic() {
+    if (!lakeAudio) return;
+    if (currentAudioType === "lake") return;
+    stopAllAudio();
+    lakeAudio.play().then(() => {
+        currentAudioType = "lake";
+        console.log("🎵 湖边钢琴曲");
+    }).catch(e => console.log("湖边音乐播放失败:", e));
+}
+
+function playRainSound() {
+    if (!rainAudio) return;
+    if (currentAudioType === "rain") return;
+    stopAllAudio();
+    rainAudio.play().then(() => {
+        currentAudioType = "rain";
+        console.log("🌧️ 雨声");
+    }).catch(e => console.log("雨声播放失败:", e));
+}
+
+function playAmbianceMusic() {
+    if (!ambianceAudio) return;
+    if (currentAudioType === "ambiance") return;
+    stopAllAudio();
+    ambianceAudio.play().then(() => {
+        currentAudioType = "ambiance";
+        console.log("🎹 忧郁氛围音乐");
+    }).catch(e => console.log("氛围音乐播放失败:", e));
+}
+
+function applyAudioByScene(sceneName, nodeId) {
+    console.log("🎵 场景:", sceneName, "节点:", nodeId);
+    
+    if (!sceneName && !nodeId) return;
+    
+    // 酒吧内
+    if (sceneName?.includes("黛米的酒吧")) {
+        playBarMusic();
+        return;
+    }
+    // 酒吧门外
+    if (sceneName?.includes("酒吧门外")) {
+        playBarSoftMusic();
+        return;
+    }
+    // 学校湖边
+    if (sceneName?.includes("学校湖边")) {
+        playLakeMusic();
+        return;
+    }
+    // 雨夜/公交站
+    if (sceneName?.includes("公交站") || sceneName?.includes("雨夜")) {
+        playRainSound();
+        return;
+    }
+    // 氛围音乐场景：房间、宿舍、图书馆、回忆、独白
+    if (sceneName?.includes("马蒂亚斯的房间") || 
+        sceneName?.includes("弗洛里安的宿舍") || 
+        sceneName?.includes("图书馆") ||
+        sceneName?.includes("回忆") ||
+        nodeId?.includes("recall") ||
+        nodeId?.includes("family") || 
+        nodeId?.includes("waiting") || 
+        nodeId?.includes("final_question")) {
+        playAmbianceMusic();
+        return;
+    }
+    
+    // 其他场景停止音乐
+    if (currentAudioType) {
+        stopAllAudio();
+        console.log("🔇 停止所有音乐");
+    }
+}
+        // ==================== 氛围 ====================
+        function setAtmosphere(type) { if(["warm_deep","warm_light","cold","blue_hour","neutral"].includes(type)) document.body.setAttribute("data-atmosphere", type); }
+        function applySceneAtmosphere(name, id) {
+            if(name?.includes("黛米的酒吧")) setAtmosphere("warm_deep");
+            else if(name?.includes("酒吧门外")||name?.includes("学校湖边")) setAtmosphere("warm_light");
+            else if(name?.includes("公交站")||name?.includes("雨夜")||name?.includes("马蒂亚斯的房间")||name?.includes("弗洛里安的宿舍")||name?.includes("图书馆")) setAtmosphere("cold");
+            else if(id?.includes("family")||id?.includes("waiting")||id?.includes("final_question")) setAtmosphere("cold");
+            else setAtmosphere("neutral");
+        }
+        
+        // ==================== 成就系统（强制工作版） ====================
+        // 成就列表
+        const ACHIEVEMENT_LIST = {
+            "ach_pov_matthias": { name: "木讷寡言的人", desc: "选择马蒂亚斯视角", unlocked: false },
+            "ach_pov_florian": { name: "像小狗一样", desc: "选择弗洛里安视角", unlocked: false },
+            "ach_lake": { name: "湖边的晚风", desc: "触发湖边回忆", unlocked: false },
+            "ach_letter": { name: "亲爱的马蒂亚斯", desc: "读完弗洛里安的信", unlocked: false },
+            "ach_single": { name: "敬单身", desc: "达成结局《敬单身》", unlocked: false },
+            "ach_tomorrow": { name: "明天见", desc: "达成结局《明天见》", unlocked: false },
+            "ach_close_eyes": { name: "闭上眼睛", desc: "达成结局《闭上眼睛》", unlocked: false },
+            "ach_aporo": { name: "阿佩罗橙光", desc: "达成结局《阿佩罗橙光》", unlocked: false }
+        };
+        
+        // 加载成就
+        function loadAchievements() {
+            let saved = localStorage.getItem("close_your_eyes_achievements");
+            if (saved) {
+                try {
+                    let data = JSON.parse(saved);
+                    for (let key in ACHIEVEMENT_LIST) {
+                        if (data[key] && data[key].unlocked) {
+                            ACHIEVEMENT_LIST[key].unlocked = true;
+                        }
+                    }
+                } catch(e) {}
+            }
+            renderAchievements();
+            console.log("当前成就状态:", ACHIEVEMENT_LIST);
+        }
+        
+        // 保存成就
+        function saveAchievements() {
+            localStorage.setItem("close_your_eyes_achievements", JSON.stringify(ACHIEVEMENT_LIST));
+        }
+        
+        // 解锁成就
+        function unlockAchievement(achId) {
+            if (ACHIEVEMENT_LIST[achId] && !ACHIEVEMENT_LIST[achId].unlocked) {
+                ACHIEVEMENT_LIST[achId].unlocked = true;
+                saveAchievements();
+                renderAchievements();
+                console.log("✅ 成就解锁:", ACHIEVEMENT_LIST[achId].name);
+                // 显示浮窗提示
+                let toast = document.createElement("div");
+                toast.style.cssText = "position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); backdrop-filter:blur(12px); color:#e8e0d5; padding:10px 24px; border-radius:40px; font-size:14px; z-index:1000; border:1px solid #b0a089;";
+                toast.innerText = `🏆 成就解锁：${ACHIEVEMENT_LIST[achId].name}`;
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 2500);
+                return true;
+            }
+            return false;
+        }
+        
+        // 渲染成就面板
+        function renderAchievements() {
+            let startAch = document.getElementById("startAchievementList");
+            let gameAch = document.getElementById("gameAchievementList");
+            let html = "";
+            for (let key in ACHIEVEMENT_LIST) {
+                let a = ACHIEVEMENT_LIST[key];
+                html += `<div class="achievement-item ${a.unlocked ? '' : 'locked'}">${a.unlocked ? '✅' : '🔒'} <span class="save-title">${a.name}</span><div class="save-detail">${a.unlocked ? a.desc : '???'}</div></div>`;
+            }
+            if (startAch) startAch.innerHTML = html;
+            if (gameAch) gameAch.innerHTML = html;
+        }
+        
+        // ==================== 存档系统 ====================
+        let saves = [];
+        function loadSaves() {
+            let saved = localStorage.getItem("close_your_eyes_saves");
+            if (saved) saves = JSON.parse(saved);
+            renderSaves();
+        }
+        function saveSaves() { localStorage.setItem("close_your_eyes_saves", JSON.stringify(saves)); renderSaves(); }
+        function renderSaves() {
+            let startList = document.getElementById("startSaveList");
+            let gameList = document.getElementById("gameSaveList");
+            let html = saves.map(s => `<div class="save-item" onclick="loadSaveById(${s.id})"><div class="save-title">${escapeHtml(s.name)}</div><div class="save-detail">${escapeHtml(s.detail || '')}</div></div>`).join("");
+            if (startList) startList.innerHTML = html || "<div style='color:#9b8e7c;padding:8px;'>暂无存档</div>";
+            if (gameList) gameList.innerHTML = html || "<div style='color:#9b8e7c;padding:8px;'>暂无存档</div>";
+        }
+        window.loadSaveById = function(id) {
+            let save = saves.find(s => s.id === id);
+            if (save) loadSave(save);
+        };
+        function loadSave(save) {
+            gameState = { currentNodeId: save.nodeId, segmentIndex: save.segmentIndex, val: save.val, variables: save.variables || {}, flags: save.flags || [], history: [] };
+            updateUI();
+            startScreen.classList.add("hidden");
+            gameInterface.classList.remove("hidden");
+            document.body.classList.remove("ending");
+            let node = STORY.nodes[save.nodeId];
+            if (node && node.scene) applySceneAtmosphere(typeof node.scene === "string" ? node.scene : node.scene.name, save.nodeId);
+            renderNode(gameState.currentNodeId, true);
+        }
+        function saveGameState() {
+            let node = STORY.nodes[gameState.currentNodeId];
+            let title = node?.chapterTitle || node?.title || "未知节点";
+            let detail = `距离感 ${Math.round(gameState.val)}`;
+            saves.unshift({ id: Date.now(), name: `存档 ${saves.length+1}`, nodeId: gameState.currentNodeId, segmentIndex: gameState.segmentIndex, val: gameState.val, variables: {...gameState.variables}, flags: [...gameState.flags], title, detail });
+            if (saves.length > 10) saves.pop();
+            saveSaves();
+            alert("✅ 已存档");
+        }
+        function autoSaveEnding(nodeId) {
+            let node = STORY.nodes[nodeId];
+            if (node?.achievement) unlockAchievement(node.achievement);
+            if (nodeId === "ending_close_eyes") setAtmosphere("blue_hour");
+            saves.unshift({ id: Date.now(), name: `结局：${node?.title || '未知'}`, nodeId: nodeId, segmentIndex: 0, val: gameState.val, variables: {}, flags: [], title: node?.title || '结局', detail: `结局：${node?.title}` });
+            if (saves.length > 10) saves.pop();
+            saveSaves();
+        }
+        
+        // ==================== 剧情数据 ====================
+        const STORY = {
+            meta: { variableName: "距离感", initialVariable: 50 },
+            startNodeId: "start_choice",
+            nodes: {
+                "start_choice": {
+                    chapterTitle: "序幕", scene: { name: "两个人" }, segments: [],
+                    choices: [
+                        { text: "🐧 马蒂亚斯", next: "matthias_start", ach: "ach_pov_matthias" },
+                        { text: "🐕 弗洛里安", next: "florian_start", ach: "ach_pov_florian" }
+                    ]
+                },
+                "matthias_start": {
+                    chapterTitle: "第一章：分手之后", scene: { name: "黛米的酒吧", description: "爵士乐悠扬地流淌，暖黄色的灯光包裹着每一个角落。" },
+                    segments: [
+                        { speaker: "黛米", text: "你是说你们分手了但你依旧保留着对方的联系方式，而且每次他给你发信息你都会回复是吗。" },
+                        { speaker: "马蒂亚斯", text: "这只是出于礼貌。" },
+                        { speaker: "黛米", text: "哦亲爱的，下次有别人找我要你的联系方式我也要出于社交礼貌给他吗。" },
+                        { text: "马蒂亚斯抿了一口酒，然后低头看着杯底浮上来的气泡。" },
+                        { text: "他说不上来自己为什么还要回复弗洛里安的信息。他是想要与对方一刀两断的。" },
+                        { text: "他后知后觉地发现自己太依赖弗洛里安了，而自己又有什么值得对方一直喜欢的呢。" },
+                        { text: "这甜蜜的恋爱更像神经毒药一样侵蚀着马蒂亚斯过去简单独立的生活节奏后。"},
+                        {text : "马蒂亚斯想要从中抽离出来。" }
+                    ],
+                    choices: [
+                        { text: "黛米问：“你们为什么分手？”——回忆过去", next: "matthias_recall_1" },
+                        { text: "“别问了，已经过去了。”——跳过回忆", next: "matthias_message_flashback" }
+                    ]
+                },
+                "matthias_recall_1": {
+                    scene: { name: "回忆" },
+                    segments: [
+                        { text: "马蒂亚斯不记得自己之前是怎么想的，应该是要拒绝的，毕竟自己并没有恋爱的打算，也不知道如何处理恋人之间的关系。" },
+                        { text: "可是当他看着弗洛里安的时候，“我拒绝”三个字又变得很难说出口了。" },
+                        { text: "弗洛里安比他高一点，所以马蒂亚斯要抬起头看他，以表示自己郑重的态度。一抬头就发现弗洛里安正忐忑地盯着他。" },
+                        { text: "像小狗一样。马蒂亚斯的评价是。"},
+                        {text : "于是他怎么也说不出拒绝，反而是稀里糊涂地答应了。" }
+                    ],
+                    next: "matthias_lake_memory"
+                },
+                "matthias_lake_memory": {
+                    scene: { name: "学校湖边", description: "晚风吹过湖面，泛起涟漪，吞噬着太阳最后的光芒。" },
+                    segments: [
+                        { text: "缱绻的傍晚，弗洛里安牵着马蒂亚斯走在学校的湖边。晚风吹在脸上，温和而柔软。" },
+                        { speaker: "弗洛里安", text: "马蒂喜欢我什么呢？" },
+                        { text: "弗洛里安没有想过这个问题的答案，或者说他只是一时兴起想要逗逗马蒂亚斯。想要从自己温柔内敛的恋人那里讨来几句夸奖的话语。" },
+                        { text: "谁料想这句话却像刀子一样划破了恋爱甜蜜的糖衣，把敏感的马蒂亚斯从中剥离出来，令他不得不浮在空中审视自己。" },
+                        { text: "马蒂亚斯看着自己思索片刻却一言不发，看着弗洛里安身后虚拟的尾巴耷拉到了地上。" },
+                        { text: "我让他失望了啊。我喜欢弗洛里安什么呢。" },
+                        { text: "为什么答应了弗洛里安的表白，又为何维持着恋人的关系。最初是因为什么，后来又是因为什么。" },
+                        { text: "是责任吗。还是说…是喜欢呢。" },
+                        { text: "马蒂亚斯想不通，也干脆不想了。一股没由来的恐慌包裹住了他。" },
+                        { text: "过去那些美好的相处，共度的时光，仿佛都成为了利刃刺进他的身体，又将他的心搅得一团乱麻。" },
+                        { text: "再后来，他就提了分手。" }
+                    ],
+                    next: "matthias_rain",
+                    achievement: "ach_lake"
+                },
+                "matthias_rain": {
+                    chapterTitle: "雨夜", scene: { name: "公交站", description: "大雨如注，雨丝斜飘进来，打湿了裤脚。" },
+                    segments: [
+                        { text: "正式提出分手那天下了很大的雨，马蒂亚斯和弗洛里安并肩坐在公交站的屋檐下。" },
+                        { text: "在这之前马蒂亚斯已经冷淡弗洛里安好几天了，他想要好好的整理思绪，重新审视这段感情，衡量自己在其中的付出以确定自己是不是一个好恋人。" },
+                        { text: "现在他得到了答案。" },
+                        { speaker: "马蒂亚斯", text: "我们分手吧弗洛里安。" },
+                        { speaker: "弗洛里安", text: "可是为什么呢马蒂。你已经冷淡我好多天了，是我做错了什么吗。" },
+                        { text: "马蒂亚斯没有偏过头看他，也没有做出回应。" }
+                    ],
+                    choices: [
+                        { text: "沉默，不回应他的问题。", next: "matthias_silence", changes: { val: 5 } },
+                        { text: "说出真实想法。", next: "matthias_truth", changes: { val: -10 } }
+                    ]
+                },
+                "matthias_silence": { segments: [ { text: "马蒂亚斯低下头，看雨丝随着风飘进来，洇湿他的裤脚。他已经决定了。" } ], next: "matthias_breakup_end" },
+                "matthias_truth": { segments: [ { speaker: "马蒂亚斯", text: "你没有做错什么弗洛。是我的错。我不该答应你的。" }, { speaker: "马蒂亚斯", text: "其实我只是，感觉自己没有你喜欢我那么喜欢你。" }, { text: "不对等的感情几乎是一种负担。让马蒂亚斯喘不过气来。" }, { speaker: "弗洛里安", text: "没有关系啊，马蒂。只要有一点点喜欢，对我来说就足够了。" } ], next: "matthias_breakup_end" },
+                "matthias_breakup_end": {
+                    segments: [
+                        { text: "弗洛里安蹲下来，抓住马蒂亚斯的手，几乎把头躺在马蒂亚斯的腿上，想要看看他的眼睛。" },
+                        { speaker: "弗洛里安", text: "马蒂亚斯，我真的很喜欢你，对不起，我不知道这会变成你的顾虑。" },
+                        { text: "马蒂亚斯又把头偏开，他不想看弗洛里安的眼睛，分手是他考虑多天才决定的，他害怕自己看到弗洛里安会心软。" },
+                        { text: "雨点愈发急促地打在屋檐上，敲的人心里发慌。" },
+                        { speaker: "马蒂亚斯", text: "我已经决定了，弗洛。是我的错。" },
+                        { text: "公交车要进站了，是马蒂亚斯要坐的车，他甩开弗洛里安的手，头也不回地走了。" },
+                        { text: "或者说他从头到尾都没有看弗洛里安一眼。" }
+                    ],
+                    next: "matthias_message_flashback"
+                },
+                "matthias_message_flashback": {
+                    scene: { name: "回忆" },
+                    segments: [
+                        { text: "即使被如此决绝地分手，弗洛里安仍然时不时地给马蒂亚斯发信息。有时是学校里的小猫咪，有时是自己带去图书馆的奶茶，有时候也会分享一些自己碰到的烦心事。" },
+                        { text: "马蒂亚斯每条都回了，但是每条都回的很平淡。" },
+                        { speaker: "马蒂亚斯", text: "小猫很萌。" },
+                        { speaker: "马蒂亚斯", text: "烟筒冰淇淋吗，你很有品。" },
+                        { speaker: "马蒂亚斯", text: "下次遇到就绕开吧。" }
+                    ],
+                    next: "matthias_back_to_bar"
+                },
+                "matthias_back_to_bar": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { speaker: "黛米", text: "你们这聊天频率。真的分手了吗。" },
+                        { speaker: "马蒂亚斯", text: "谢谢，其实我也在想要不要不回了。毕竟我们分手了。" },
+                        { speaker: "黛米", text: "是吗，希望你能做到。别想了！让我们敬单身！" },
+                        { text: "说着，黛米又把马蒂亚斯的酒杯倒满。" }
+                    ],
+                    next: "matthias_post_recall"
+                },
+                "matthias_post_recall": {
+                    segments: [
+                        { text: "在这之后，马蒂亚斯依旧与弗洛里安保持着若有若无的联系。他开始控制自己回消息的速度和频率，并希望弗洛里安不会误会什么。" },
+                        { text: "他不知道自己为什么要考虑前任的感受，分手了就应该断的干干净净才是。" },
+                        { text: "有言道：好的前任就应该像死了一样。"},
+                        { text: "在分手之前，马蒂亚斯也是这样规划的。" }
+                    ],
+                    next: "matthias_florian_bar"
+                },
+                "matthias_florian_bar": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { text: "弗洛里安很少碰酒，因为酒量不好，据说酒品也不行。黛米推给他一杯阿佩罗橙光。" },
+                        { speaker: "黛米", text: "这个度数不高，放心喝吧。" },
+                        { text: "落日一般的橘映在弗洛里安的眼睛里。" },
+                        { speaker: "弗洛里安", text: "我想马蒂是有一点回避型依恋的。你觉得呢。" },
+                        { speaker: "黛米", text: "弗洛里安同学，你是在和马蒂亚斯最好的酒友打探消息吗。" },
+                        { text: "黛米特意把重音落在了“最好的”上面。" },
+                        { text: "弗洛里安没有理会黛米的打趣。"},
+                        { speaker: "弗洛里安", text: "黛米，你说我要怎么办呢。我不知道该怎么办。" },
+                        { text: "太亲密，害怕马蒂亚斯会逃走。可是不亲密一些，又感觉两人很难再有交集了。" },
+                        { text: "阿佩罗橙光里的气泡在弗洛里安的胃里炸开，使酸液在他的身体里灼烧，把他的心也烧的千疮百孔。" },
+                        { speaker: "弗洛里安", text: "马蒂，我好想你。" },
+                        { text: "弗洛里安靠在木质吧台上，盯着吧台表面的纹路，试图勾勒出马蒂亚斯的形状。" },
+                        { text: "眼前越来越模糊了，弗洛里安开始看不清马蒂亚斯了。" },
+                        { speaker: "弗洛里安", text: "马蒂能不能不要走。我真的很想你。" },
+                        { speaker: "弗洛里安", text: "别推开我。" },
+                        { speaker: "弗洛里安", text: "求求你了，马蒂亚斯。" }
+                    ],
+                    next: "matthias_phone_call"
+                },
+                "matthias_phone_call": {
+                    segments: [
+                        { speaker: "黛米", text: "马蒂亚斯你终于来了。这个人一直抱着吧台喊你的名字。拉都拉不开。" },
+                        { speaker: "马蒂亚斯", text: "他喝了多少。" },
+                        { speaker: "黛米", text: "一杯开胃酒。很显然我还是太高估弗洛里安的酒量了。" }
+                    ],
+                    next: "matthias_drunk"
+                },
+                "matthias_drunk": {
+                    scene: { name: "黛米的酒吧", description: "爵士乐流淌着。" },
+                    segments: [
+                        { text: "马蒂亚斯掰着弗洛里安的下巴，迫使他抬起头。" },
+                        { speaker: "马蒂亚斯", text: "弗洛…" },
+                        { text: "害弗洛里安看不清的东西终于从眼眶里滑出来了。"},
+                        { text: "是他的眼泪。马蒂亚斯又重新出现在他的世界里。" },
+                        { text: "眼泪顺着脸颊滑到马蒂亚斯的手上。滚烫的。让马蒂亚斯有些无所适从。" },
+                        { text: "弗洛里安转身搂住马蒂亚斯的腰，将自己的脑袋埋在马蒂亚斯的衣服里。" },
+                        { speaker: "弗洛里安", text: "别回避我了，马蒂亚斯。" },
+                        { text: "二人维持着这个别扭的姿势，马蒂亚斯没有动，弗洛里安也没动。后者是已经昏昏欲睡了，而前者是不知所措。" },
+                        { text: "马蒂亚斯没有想到分手会给弗洛里安带来这么大的打击，让对方心碎到了来酒吧买醉的地步。" },
+                        { text: "黛米的酒吧里放着轻缓的爵士乐。但马蒂亚斯的身体里好像有一百个交响乐团在演出，弹奏着不同的旋律。" }
+                    ],
+                    next: "matthias_jazz"
+                },
+                "matthias_jazz": {
+                    segments: [
+                        { text: "Close your eyes. Put your hand on my shoulder and sleep." },
+                        { text: "爵士乐依然悠扬地流淌着，包裹着马蒂亚斯，让他有一股把头低下去蹭一蹭弗洛里安的冲动。" },
+                        { speaker: "马蒂亚斯", text: "我也是狗吗。真是疯了。" },
+                        { text: "马蒂亚斯从这种旖旎的氛围中抽离出来，转头对上黛米揶揄的目光"},
+                        { speaker: "黛米", text: "看来我们铁石心肠的马蒂亚斯碰到了一个痴情种啊，来都来了要不要喝一杯，'明天见'怎么样。" },
+                        { speaker: "马蒂亚斯", text: "不用了，我先带他回去吧。" }
+                    ],
+                    next: "matthias_outside"
+                },
+                "matthias_outside": {
+                    scene: { name: "酒吧门外", description: "招牌的柔光落在身上。" },
+                    segments: [
+                        { text: "酒吧里的温度太高，马蒂亚斯很明显感觉到自己的脸颊在发烫。走出酒吧，迎面而来的冷风让他不由得打了个激灵。" },
+                        { text: "弗洛里安在身后亦步亦趋地跟着，好在他还有自主行动的能力，不然仅凭马蒂亚斯一人很难送他回去。" },
+                        { text: "酒吧招牌的柔光落在马蒂亚斯身上，使他锋利的棱角都被软化，那些对亲密关系的疏远，对好友关心的回避，对一切情感的隔离仿佛都融化在夜色中。" },
+                        { text: "只留下内里柔软的的马蒂亚斯。" },
+                        { text: "弗洛里安站在马蒂亚斯身后，将头栽在他的肩膀上，故意让充满酒精的气息沿着马蒂亚斯泛着红意的脖颈攀升。" },
+                        { speaker: "马蒂亚斯", text: "弗洛里安。" },
+                        { speaker: "弗洛里安", text: "嗯？" },
+                        { speaker: "马蒂亚斯", text: "你是不是没醉。" }
+                    ],
+                    next: "matthias_fake_drunk"
+                },
+                "matthias_fake_drunk": {
+                    segments: [
+                        { text: "说着马蒂亚斯向前大迈一步，弗洛里安不设防踉跄了一下。但是他站稳了。" },
+                        { text: "马蒂亚斯盯着弗洛里安，看着他脸上的伪装的醉意褪去，朝自己露出一个清明的傻笑。" },
+                        { speaker: "弗洛里安", text: "马蒂，你看出来了呀。" },
+                        { speaker: "马蒂亚斯", text: "既然你是清醒的那就自己回去吧。" },
+                        { speaker: "弗洛里安", text: "别这样马蒂！你好冷淡。我很想你。你不想我吗。" },
+                        { speaker: "马蒂亚斯", text: "我们已经分手了，弗洛里安。" },
+                        { speaker: "弗洛里安", text: "不！" },
+                        { text: "弗洛里安大叫一声，仿佛打断了马蒂亚斯的话就能回避分手的事实。" }
+                    ],
+                    next: "matthias_final_question"
+                },
+                "matthias_final_question": {
+                    segments: [
+                        { speaker: "弗洛里安", text: "马蒂亚斯。你能不能也把头靠在我的肩膀上呢，多信任我一点。然后像歌里那样，闭上眼睛。" },
+                        { text: "马蒂亚斯不记得自己当时是什么反应了。也许是因为晚饭吃的太少吧，胃里好像有什么在翻滚，却搅不出结果，只能感受到胃酸反流的烧心感。" },
+                        { text: "他感觉自己被剖开了，剖开坚韧的外壳，那些他长久以来紧紧攥住的外壳。" },
+                        { text: "弗洛里安的眼睛依旧湿漉漉的，泛着水光，好像再多看几眼就会被拽进去，坠入温柔的漩涡。" },
+                        { text: "可是马蒂亚斯太害怕了，这一瞬间的温柔能否成为永久。"},
+                        { text: "他也想要靠在弗洛里安的肩膀上，可是他不敢闭上眼睛。" }
+                    ],
+                    next: "matthias_family"
+                },
+                "matthias_family": {
+                    scene: { name: "马蒂亚斯的房间", description: "深夜，安静得只能听见自己的心跳。" },
+                    segments: [
+                        { text: "这天晚上，马蒂亚斯久违地梦见了那栋充斥着回忆与痛苦的小房子"},
+                        { text: "马蒂亚斯很久没有梦到过路易了。他也很久没回家了。" },
+                        { text: "在路易出生后，切尔宁夫妇的关心就逐渐向他倾斜。马蒂亚斯不止一次告诉自己路易也是爸爸妈妈的儿子，自己的弟弟，但他心里的忧虑依旧在疯长。" },
+                        { text: "一次次地退让，一次次的忽视，让他逐渐学着不再向他人索取关注，不再向外界寻求爱。" },
+                        { text: "马蒂亚斯相信自己一个人也能活的自在。" }
+                    ],
+                    next: "matthias_letter"
+                },
+                "matthias_letter": {
+                    chapterTitle: "第二章：信", scene: { name: "图书馆", description: "太阳就要下山了，残阳在水面投下模糊的影子，包裹在一片橙色的海洋中。" },
+                    segments: [
+                        { text: "弗洛里安不再和马蒂亚斯发信息了。也许是放下了。" },
+                        { text: "马蒂亚斯独自一人坐在图书馆的窗边，眺望着远处的飞鸟和湖面的涟漪。太阳就要下山了，残阳在水面投下模糊的影子，让马蒂亚斯包裹在一片橙色的海洋中。" },
+                        { text: "马蒂亚斯闭上眼睛，感受着阳光抚摸过自己的头顶，脸颊，最后彻底消失在湖面之下。" },
+                        { text: "一天中最后的温暖时刻结束了，等待人们的又是漫长的寒夜。马蒂亚斯回过神，是时候该回去了，他又开始感觉胃里有蚂蚁在作祟。" },
+                        { text: "马蒂亚斯收拾好书本，站起身，却在外套口袋里摸到了什么东西。表面很光滑，却很有分量——是一封信。" },
+                        { text: "这是上次去酒吧接弗洛里安时穿的外套，后来一直没再穿。这封信也静悄悄地躺在这里。"},
+                        { text: "是什么时候放进来的？" }
+                    ],
+                    choices: [
+                        { text: "打开它，读下去", next: "matthias_open_letter" },
+                        { text: "不打开，放回口袋", next: "ending_single" }
+                    ]
+                },
+                "matthias_open_letter": {
+                    segments: [
+                        { text: "信封的背面写着一行字，字迹工整，下方画了一行线。是典型的弗洛里安作风。"},
+                        { speaker: "弗洛里安", text: "亲爱的马蒂亚斯。" },
+                        { speaker: "弗洛里安", text: "我不知道你是否会打开这封信。也许你真的再也不想理我了，连这最后的留恋都不想给我。" },
+                        { speaker: "弗洛里安", text: "我已经清楚你对亲密关系的恐惧。很抱歉。我让你感到不可靠了。" },
+                        { speaker: "弗洛里安", text: "你说这是你的错。亲爱的马蒂亚斯，你没有错。不是所有的感情都要有结果的。我很高兴，我们曾经一起度过了这么美好的时光。尽管它很短暂。" },
+                        { speaker: "弗洛里安", text: "亲爱的马蒂亚斯，我多么希望我能够帮你解开心结，让你更信任我一点。我想让你靠在我的肩膀上，闭上眼睛，我们可以一起数着绵羊入睡。" },
+                        { speaker: "弗洛里安", text: "我很想把你介绍给我的父母。他们是很开明的家长。我不敢想他们看到这么可爱的你该会有多么开心。你们一定会相处的很好，我还会给你露一手炸薯饼的手艺。" },
+                        { speaker: "弗洛里安", text: "亲爱的马蒂亚斯，等下次有机会，我想和你一起去黛米的酒吧。我想为你点一杯'明天见'。我就看着你。看着酒精爬上你的脸颊，让它呈现出晚霞的红色。我就趴在吧台上，享受着爵士乐在我们之间流淌。" },
+                        { speaker: "弗洛里安", text: "亲爱的马蒂亚斯。我很舍不得你。所以我依旧在这里。永远爱你的，弗洛里安。" }
+                    ],
+                    next: "matthias_letter_reaction",
+                    achievement: "ach_letter"
+                },
+                "matthias_letter_reaction": {
+                    segments: [
+                        { text: "眼眶里热热的。是什么呢。马蒂亚斯抬起手，触摸到了熟悉的感觉。" },
+                        { text: "前几天也有一样温热的液体从弗洛里安那双带笑的眼睛里流出来，落到马蒂亚斯的手上，渗透进他的皮肤，和他的心脏振动频率融合到一起。" },
+                        { text: "是眼泪啊。" },
+                        { text: "马蒂亚斯几乎无法抑制住向弗洛里安倾诉的冲动。" },
+                        { text: "这些年压抑的情感，无法言说的委屈，和每一滴在深夜里未曾流出的眼泪，都在这封信的催化下化作一股强大的力量，冲破了马蒂亚斯封存许久的心门，让其中厚重的情绪奔涌而出。" }
+                    ],
+                    choices: [
+                        { text: "打开聊天框，发消息", next: "ending_tomorrow" },
+                        { text: "走出图书馆，去湖边", next: "ending_close_eyes" }
+                    ]
+                },
+                "florian_start": {
+                    chapterTitle: "第一章：分手之后", scene: { name: "弗洛里安的宿舍", description: "阳光从窗帘缝隙漏进来，照在凌乱的桌面上。" },
+                    segments: [
+                        { text: "那几天弗洛里安的情绪明显不对，就连理查德都意识到了。" },
+                        { speaker: "理查德", text: "你这几天怎么没和马蒂亚斯去图书馆。" },
+                        { speaker: "弗洛里安", text: "我们分手了。" },
+                        { text: "床上传来一个模糊不清的声音。是弗洛里安窝在被子里。" },
+                        { speaker: "弗洛里安", text: "我不知道我做错了什么。马蒂也不和我说。他就丢下一句分手就走了。" }
+                    ],
+                    choices: [
+                        { text: "“把我一个人丢在大雨里。”（越想越委屈）", next: "florian_recall_1", changes: { val: 12 } },
+                        { text: "“也许真的是我哪里做得不够好。”", next: "florian_recall_1", changes: { val: 5 } }
+                    ]
+                },
+                "florian_recall_1": {
+                    segments: [
+                        { speaker: "理查德", text: "好可怜啊弗洛里安。希望你能快快振作起来，然后继续出去学习，给我留下安静又美好的寝室环境。" },
+                        { speaker: "弗洛里安", text: "理查德！我都失恋了你还这里说风凉话！我不会放过你的。" },
+                        { speaker: "理查德", text: "我很高兴看到你还有'不放过我的'精力。那么就请你下来完成小组作业后再来'不放过我'吧。" },
+                        { speaker: "弗洛里安", text: "我不会放过小组作业的…" }
+                    ],
+                    next: "florian_recall_confession"
+                },
+                "florian_recall_confession": {
+                    segments: [
+                        { text: "弗洛里安尝试给马蒂亚斯发信息。希望能够得到回应。让他意外的是马蒂亚斯居然没有删掉他。" },
+                        { speaker: "理查德", text: "这是好事啊，或许你可以重新追他一次。" },
+                        { speaker: "弗洛里安", text: "你说得对，我必须要认认真真地把马蒂追回来。不能再像之前一样。" },
+                        { speaker: "理查德", text: "什么意思，你之前没追他吗。" },
+                        { speaker: "弗洛里安", text: "我追了。也不算吧，我表白了然后马蒂就同意了。" }
+                    ],
+                    next: "florian_recall_flashback"
+                },
+                "florian_recall_flashback": {
+                    segments: [
+                        { text: "如果你要问为什么马蒂亚斯会直接答应弗洛里安的表白。在分手之前弗洛里安会说是自己魅力太大，而现在他也说不清了。" },
+                        { text: "在弗洛里安准备表白的那几天，或者说那几周里，他总是以'我有非常重要的事情和你说'为由将马蒂亚斯约出来。" },
+                        { text: "但每次约马蒂亚斯出来弗洛里啊都说不出个所以然。有时候又突然说自己不说了下次再说。久而久之马蒂亚斯就看出来了。" },
+                        { text: "于是在弗洛里安自认为的一个天时地利人和的日子，他终于勇敢地迈出了表白的一大步。" },
+                        { text: "马蒂亚斯不记得自己之前是怎么想的，应该是要拒绝的，毕竟自己并没有恋爱的打算，也不知道如何处理恋人之间的关系。" },
+                        { text: "可是当他看着弗洛里安的时候，“我拒绝”三个字又变得很难说出口了。" },
+                        { text: "弗洛里安比他高一点，所以马蒂亚斯要抬起头看他，以表示自己郑重的态度。一抬头就发现弗洛里安正忐忑地盯着他。" },
+                        { text: "像小狗一样。马蒂亚斯的评价是。"},
+                        { text: "于是他怎么也说不出拒绝，反而是稀里糊涂地答应了。" }
+                    ],
+                    next: "florian_post_recall"
+                },
+                "florian_post_recall": {
+                    segments: [
+                        { text: "弗洛里安开始时不时的给马蒂亚斯发信息。有时是学校里的小猫咪，有时是自己带去图书馆的奶茶，有时候也会分享一些自己碰到的烦心事。" },
+                        { text: "马蒂亚斯每条都回了，但是每条都回的很平淡。" }
+                    ],
+                    next: "florian_reply"
+                },
+                "florian_reply": {
+                    segments: [
+                        { text: "虽然回的很少，但弗洛里安坚持不懈地发着，发消息的频率也越来越高。" },
+                        { text: "最开始是隔好几天发一次，到现在他每天都会给马蒂亚斯发信息，马蒂亚斯有时候也会秒回。" },
+                        { text: "弗洛里安心中燃起了一丝希望。" }
+                    ],
+                    next: "florian_distancing"
+                },
+                "florian_distancing": {
+                    segments: [
+                        { text: "但好景不长。马蒂亚斯回消息的速度和频率都大打折扣。" },
+                        { text: "有时候消息发出去很久才收到一个简短的回复，甚至没有回复。" },
+                        { text: "弗洛里安不明白马蒂亚斯为什么突然又变得这么冷淡。" },
+                        { speaker: "弗洛里安",  text: "理查德！为什么马蒂又不回我消息了呢。" },
+                        { text: "理查德头也不抬：“并不是所有人都像你一样这么闲，可以每天都抱着手机发信息的。”" },
+                        { text: "弗洛里安垂下头：“可是我感觉马蒂越来越冷淡了。”" }
+                    ],
+                    next: "florian_confused"
+                },
+                "florian_confused": {
+                    segments: [
+                        { text: "马蒂亚斯时而亲近时而疏远的态度让弗洛里安非常困扰。" },
+                        { text: "他很清楚自己什么也没做错。但现在他也逐渐明白马蒂亚斯为什么说是他自己的错了。" },
+                        { text: "他想要弄明白，想要靠近，又怕太急切会把马蒂亚斯推得更远。" },
+                        { text: "弗洛里安决定找黛米打探一番。" }
+                    ],
+                    next: "florian_bar"
+                },
+                "florian_bar": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { text: "弗洛里安很少碰酒，因为酒量不好，据说酒品也不行。黛米推给他一杯阿佩罗橙光。" },
+                        { speaker: "黛米", text: "这个度数不高，放心喝吧。" },
+                        { text: "落日一般的橘映在弗洛里安的眼睛里。" }
+                    ],
+                    next: "florian_lake_memory"
+                },
+                "florian_lake_memory": {
+                    scene: { name: "学校湖边", description: "湖面泛着涟漪。" },
+                    segments: [
+                        { text: "橘调的阿佩罗橙光让弗洛里安想到这样一个缱绻的傍晚，自己牵着马蒂亚斯走在学校的湖边，看着湖面泛起的涟漪渐渐吞噬太阳的光芒。" },
+                        { text: "他依旧记得湖边晚风吹在脸上温和柔软的感觉，也记得自己问出的那个问题。" },
+                        { speaker: "弗洛里安", text: "马蒂喜欢我什么呢？" },
+                        { text: "弗洛里安没有想过这个问题的答案，或者说他只是一时兴起想要逗逗马蒂亚斯。" },
+                        { text: "他没有得到任何回复，只有一片落日余晖，映在马蒂亚斯无措的眼神中。"},
+                        { text: "他好像已经摸到了马蒂亚斯与自己分手的原因。但马蒂亚斯好像也与自己渐行渐远了。" }
+                    ],
+                    next: "florian_bar_continue",
+                    achievement: "ach_lake"
+                },
+                "florian_bar_continue": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { speaker: "弗洛里安", text: "我想马蒂是有一点回避型依恋的。你觉得呢。" },
+                        { speaker: "黛米", text: "弗洛里安同学，你是在和马蒂亚斯最好的酒友打探消息吗。" },
+                        { text: "黛米特意把重音落在了“最好的”上面。" },
+                        { speaker: "弗洛里安", text: "黛米，你说我要怎么办呢。我不知道该怎么办。" },
+                        { text: "太亲密，害怕马蒂亚斯会逃走。可是不亲密一些，又感觉两人很难再有交集了。" },
+                        { text: "阿佩罗橙光里的气泡在弗洛里安的胃里炸开，使酸液在他的身体里灼烧，把他的心也烧的千疮百孔。" },
+                        { speaker: "弗洛里安", text: "马蒂，我好想你。" },
+                        { text: "弗洛里安靠在木质吧台上，盯着吧台表面的纹路，试图勾勒出马蒂亚斯的形状。" },
+                        { text: "眼前越来越模糊，弗洛里安开始看不清马蒂亚斯了。" },
+                        { speaker: "弗洛里安", text: "马蒂能不能不要走。我很想你。" },
+                        { speaker: "弗洛里安", text: "别推开我。" },
+                        { speaker: "弗洛里安", text: "求求你了，马蒂亚斯。" }
+                    ],
+                    next: "florian_drunk_call"
+                },
+                "florian_drunk_call": {
+                    segments: [
+                        { speaker: "黛米", text: "马蒂亚斯你终于来了。这个人一直抱着吧台喊你的名字。拉都拉不开。" },
+                        { speaker: "马蒂亚斯", text: "他喝了多少。" },
+                        { speaker: "黛米", text: "一杯开胃酒。很显然我还是太高估弗洛里安的酒量了。" },
+                        { text: "马蒂亚斯掰着弗洛里安的下巴，迫使他抬起头。" },
+                        { speaker: "马蒂亚斯", text: "弗洛…" },
+                        { text: "害弗洛里安看不清的东西终于从眼眶里滑出来了。是他的眼泪。马蒂亚斯又重新出现在他的世界里。" },
+                        { text: "眼泪顺着脸颊滑到马蒂亚斯的手上。滚烫的。" }
+                    ],
+                    next: "florian_embrace"
+                },
+                "florian_embrace": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { speaker: "弗洛里安", text: "别回避我了，马蒂亚斯。" },
+                        { text: "弗洛里安转身搂住马蒂亚斯的腰，将自己的脑袋埋在马蒂亚斯的衣服里。" },
+                        { text: "二人维持着这个别扭的姿势，马蒂亚斯没有动，弗洛里安也没动。后者是已经昏昏欲睡了，而前者是不知所措。" },
+                        { text: "马蒂亚斯没有想到分手会给弗洛里安带来这么大的打击，让对方心碎到了来酒吧买醉的地步。" }
+                    ],
+                    next: "florian_demi_says"
+                },
+                "florian_demi_says": {
+                    scene: { name: "黛米的酒吧" },
+                    segments: [
+                        { speaker: "黛米", text: "看来我们铁石心肠的马蒂亚斯碰到了一个痴情种啊。" },
+                        { speaker: "马蒂亚斯", text: "……" },
+                        { speaker: "黛米", text: "来都来了要不要喝一杯，'明天见'怎么样。" },
+                        { speaker: "马蒂亚斯", text: "不用了，我先带他回去吧。" }
+                    ],
+                    next: "florian_fake_drunk"
+                },
+                "florian_fake_drunk": {
+                    scene: { name: "酒吧门外", description: "夜风吹过。" },
+                    segments: [
+                        { text: "酒吧里的温度太高，马蒂亚斯很明显感觉到自己的脸颊在发烫。走出酒吧，迎面而来的冷风让他不由得打了个激灵。" },
+                        { text: "弗洛里安在身后亦步亦趋地跟着。" },
+                        { text: "酒吧招牌的柔光落在马蒂亚斯身上，使他锋利的棱角都被软化。" },
+                        { text: "弗洛里安站在马蒂亚斯身后，将头栽在他的肩膀上，故意让充满酒精的气息沿着马蒂亚斯泛着红意的脖颈攀升。" },
+                        { speaker: "马蒂亚斯", text: "弗洛里安。" },
+                        { speaker: "弗洛里安", text: "嗯？" },
+                        { speaker: "马蒂亚斯", text: "你是不是没醉。说着马蒂亚斯向前大迈一步，弗洛里安不设防踉跄了一下。但是他站稳了。" },
+                        { text: "马蒂亚斯盯着弗洛里安，看着他脸上的伪装的醉意褪去，朝自己露出一个清明的傻笑。" },
+                        { speaker: "弗洛里安", text: "马蒂，你看出来了呀。" },
+                        { speaker: "马蒂亚斯", text: "既然你是清醒的那就自己回去吧。" },
+                        { speaker: "弗洛里安", text: "别这样马蒂！你好冷淡。我很想你。你不想我吗。" },
+                        { speaker: "马蒂亚斯", text: "我们已经分手了，弗洛里安。" },
+                        { speaker: "弗洛里安", text: "不！" },
+                        { text: "弗洛里安大叫一声，仿佛打断了马蒂亚斯的话就能回避分手的事实。" },
+                        { speaker: "弗洛里安", text: "马蒂亚斯。你能不能也把头靠在我的肩膀上呢，多信任我一点。然后像歌里那样，闭上眼睛。" }
+                    ],
+                    next: "florian_letter"
+                },
+                "florian_letter": {
+                    chapterTitle: "第二章：信", scene: { name: "弗洛里安的宿舍", description: "夜深了，窗外的灯光很暗。" },
+                    segments: [
+                        { text: "弗洛里安还在回味那个夜晚。最后一次将头靠在马蒂亚斯的肩上，最后一次感受到马蒂亚斯的体温。" },
+                        { text: "他悄悄地把信塞进了马蒂亚斯的口袋，祈祷马蒂亚斯看到这封信之后能有所回应。" }
+                    ],
+                    next: "florian_waiting"
+                },
+                "florian_waiting": {
+                    scene: { name: "弗洛里安的宿舍", description: "深夜，只有手机屏幕的光亮着。" },
+                    segments: [ { text: "当天晚上，弗洛里安辗转反侧，盯着那个“已读”的对话框，可是迟迟没有信息弹出来。" } ],
+                    next: "ending_aporo"
+                },
+                "ending_single": { isEnding: true, title: "敬单身", description: "信封的背面写着一行字，字迹工整，下方画了一行线，是典型的弗洛里安作风。\n\n“亲爱的马蒂亚斯”\n\n马蒂亚斯盯着已经翘边的信封，摩挲着表面字迹的凹凸，最终没有打开。\n应该是那天晚上弗洛里安悄悄放进来的。\n但就像他自己说的：我们已经分手了。\n过去的，就让它过去吧。\n\n马蒂亚斯把信封收进书包的夹层里，没再翻出来过。\n\n当晚马蒂亚斯又来到了黛米的酒吧，酒吧里依然放着《Close your eyes》，黛米对它情有独钟。\n\n“来一杯阿佩罗橙光吧，敬单身。”", closing: "阿佩罗橙光的气泡在杯中消散，像那些没说出口的话，慢慢归于平静。", achievement: "ach_single" },
+                "ending_tomorrow": { isEnding: true, title: "明天见", description: "马蒂亚斯打开了那个他很久没有回复的聊天框。\n\n“弗洛里安，‘明天见’。”", closing: "消息发出去的那一刻，他感觉到有什么东西松动了。也许是封存太久的心门，也许只是胃里的蚂蚁终于安静了。\n\n他不知道对面会怎么回复。\n但明天，总会来的。", achievement: "ach_tomorrow" },
+                "ending_close_eyes": { isEnding: true, title: "闭上眼睛", description: "马蒂亚斯走下楼。\n\n有一个身影孤零零地靠在湖边的栏杆上。\n\n是弗洛里安。\n\n弗洛里安刚刚结束了小组作业的收尾工作。走出图书馆已经是傍晚时分，他站在湖边看着太阳落下，整个世界笼罩在蓝调时刻的静谧中。\n\n身后传来了木板的嘎吱声，有人向他走来了。\n\n弗洛里安转过身，马蒂亚斯站在一片忧郁的蓝中。他的眼眶红红的，但还穿着上次的那件外套，让弗洛里安的思绪又飞回到那个爵士乐流动的夜。\n\n但马蒂亚斯不只是静静站在那里了。他走过来，穿过这朦胧的蓝色，将头靠在弗洛里安的肩上，缓缓闭上了眼睛。", closing: "蓝调时刻很短，太阳很快会完全落下。\n\n但这一刻，他选择闭上眼睛，不再一个人。", achievement: "ach_close_eyes" },
+                "ending_aporo": { isEnding: true, title: "阿佩罗橙光", description: "马蒂亚斯没有回应。弗洛里安最后的希望，就像阿佩罗橙光里的气泡一样消散了。", closing: "他盯着那个对话框很久，久到手机屏幕自动熄灭，亮起，又熄灭。\n\n最后一条消息的“已读”，永远停在那里。\n\n像那杯酒里的气泡，浮上来，然后消失。", achievement: "ach_aporo" }
+            }
+        };
+        
+        // ==================== 游戏引擎 ====================
+        let gameState = { currentNodeId: "start_choice", segmentIndex: 0, val: 50, variables: {}, flags: [], history: [] };
+        let currentSceneKey = "";
+        const startScreen = document.getElementById("startScreen"), gameInterface = document.getElementById("gameInterface");
+        const startBtn = document.getElementById("startBtn"), resetGameBtn = document.getElementById("resetGameBtn"), saveCurrentBtn = document.getElementById("saveCurrentBtn"), backBtn = document.getElementById("backBtn");
+        const continueArea = document.getElementById("continueArea"), choicesArea = document.getElementById("choicesArea"), storyText = document.getElementById("storyText"), speakerDiv = document.getElementById("speaker"), sceneArea = document.getElementById("sceneArea");
+        const chapterBadge = document.getElementById("chapterBadge"), statFill = document.getElementById("statFill"), statValue = document.getElementById("statValue"), progressText = document.getElementById("progressText"), statLabel = document.getElementById("statLabel");
+        const sceneToast = document.getElementById("sceneToast"), toastName = document.getElementById("toastName"), toastDesc = document.getElementById("toastDesc");
+        
+        function showSceneTransition(name, desc, callback) {
+            if (!name) { if(callback) callback(); return; }
+            toastName.innerText = name; toastDesc.innerText = desc || "";
+            sceneToast.classList.remove("hidden"); sceneToast.style.opacity = "1";
+            setTimeout(() => { sceneToast.style.opacity = "0"; setTimeout(() => { sceneToast.classList.add("hidden"); if(callback) callback(); }, 300); }, 1500);
+        }
+        
+        function updateUI() { 
+            statLabel.innerText = STORY.meta.variableName; 
+            statValue.innerText = Math.round(gameState.val); 
+            statFill.style.width = `${Math.min(100, Math.max(0, gameState.val))}%`; 
+            progressText.innerText = `进度 ${Math.min(100, Math.round(gameState.val))}%`;
+        }
+        
+        function applyChanges(changes) { 
+            if(changes?.val) gameState.val = Math.min(100, Math.max(0, gameState.val + changes.val)); 
+            updateUI(); 
+        }
+        
+        function renderNode(nodeId, fromHistory = false) {
+            const node = STORY.nodes[nodeId]; 
+            if (!node) return;
+            if (!fromHistory) gameState.history.push({ nodeId: gameState.currentNodeId, segmentIndex: gameState.segmentIndex, val: gameState.val, variables: {...gameState.variables}, flags: [...gameState.flags] });
+            
+            if (node.scene && !node.isEnding) {
+                const sceneName = typeof node.scene === "string" ? node.scene : node.scene.name;
+                applySceneAtmosphere(sceneName, nodeId);
+                applyAudioByScene(sceneName);
+            }
+            
+            if (node.scene && !node.isEnding) { 
+                let name = typeof node.scene === "string" ? node.scene : node.scene.name; 
+                let desc = typeof node.scene === "object" ? node.scene.description : ""; 
+                if (name && name !== currentSceneKey) { 
+                    currentSceneKey = name; 
+                    showSceneTransition(name, desc, () => renderNodeAfter(nodeId, fromHistory)); 
+                    return; 
+                } 
+            }
+            renderNodeAfter(nodeId, fromHistory);
+        }
+        
+        function renderNodeAfter(nodeId, fromHistory) {
+            const node = STORY.nodes[nodeId]; 
+            if (!node) return;
+            gameState.currentNodeId = nodeId;
+            
+            if (node.isEnding) { 
+                document.body.classList.add("ending"); 
+                autoSaveEnding(nodeId); 
+                renderEnding(node); 
+                return; 
+            }
+            document.body.classList.remove("ending");
+            
+            // 处理成就（包括选择时的成就）
+            if (node.achievement) unlockAchievement(node.achievement);
+            if (node.choices) {
+                for (let c of node.choices) {
+                    if (c.ach) unlockAchievement(c.ach);
+                }
+            }
+            
+            chapterBadge.innerText = node.chapterTitle || "";
+            if (node.scene) { 
+                let name = typeof node.scene === "string" ? node.scene : node.scene.name; 
+                let desc = typeof node.scene === "object" ? node.scene.description : ""; 
+                sceneArea.innerHTML = `<div class="scene-name">${escapeHtml(name || "")}</div>${desc ? `<div class="scene-desc">${escapeHtml(desc)}</div>` : ""}`; 
+            } else { 
+                sceneArea.innerHTML = ""; 
+            }
+            
+            const segments = node.segments || [];
+            if (gameState.segmentIndex < segments.length) {
+                const seg = segments[gameState.segmentIndex];
+                speakerDiv.style.display = seg.speaker ? "block" : "none"; 
+                speakerDiv.innerText = seg.speaker || "";
+                storyText.innerHTML = (seg.text || "").replace(/\n/g, "<br>");
+                continueArea.classList.remove("hidden"); 
+                choicesArea.classList.add("hidden");
+            } else {
+                continueArea.classList.add("hidden"); 
+                choicesArea.classList.remove("hidden"); 
+                choicesArea.innerHTML = "";
+                let choices = node.choices || [];
+                if (choices.length === 0 && node.next) { 
+                    gameState.segmentIndex = 0; 
+                    renderNode(node.next); 
+                    return; 
+                }
+                choices.forEach(c => { 
+                    let btn = document.createElement("button"); 
+                    btn.className = "choice-btn"; 
+                    btn.innerHTML = c.text; 
+                    btn.onclick = () => { 
+                        if (c.ach) unlockAchievement(c.ach);
+                        applyChanges(c.changes); 
+                        if (c.next) { 
+                            gameState.segmentIndex = 0; 
+                            renderNode(c.next); 
+                        } 
+                    }; 
+                    choicesArea.appendChild(btn); 
+                });
+            } 
+            updateUI();
+        }
+        
+        function renderEnding(node) { 
+            continueArea.classList.add("hidden"); 
+            choicesArea.classList.remove("hidden"); 
+            choicesArea.innerHTML = ""; 
+            speakerDiv.style.display = "block"; 
+            speakerDiv.innerText = node.title; 
+            storyText.innerHTML = (node.description + (node.closing ? "\n\n" + node.closing : "")).replace(/\n/g, "<br>"); 
+            let btn = document.createElement("button"); 
+            btn.className = "choice-btn"; 
+            btn.innerHTML = "🏠 返回首页"; 
+            btn.onclick = () => resetGame(); 
+            choicesArea.appendChild(btn); 
+        }
+        
+        function nextSegment() { 
+            let node = STORY.nodes[gameState.currentNodeId]; 
+            if (!node || node.isEnding) return; 
+            let segments = node.segments || []; 
+            if (gameState.segmentIndex < segments.length) { 
+                gameState.segmentIndex++; 
+                renderNode(gameState.currentNodeId, true); 
+            } 
+        }
+        
+        function goBack() { 
+            if (gameState.history.length > 0) { 
+                let last = gameState.history.pop(); 
+                gameState.currentNodeId = last.nodeId; 
+                gameState.segmentIndex = last.segmentIndex; 
+                gameState.val = last.val; 
+                gameState.variables = last.variables; 
+                gameState.flags = last.flags; 
+                updateUI(); 
+                renderNode(gameState.currentNodeId, true); 
+            } 
+        }
+        
+        function resetGame() { 
+            stopAllAudio();
+            setAtmosphere("neutral");
+            gameState = { currentNodeId: "start_choice", segmentIndex: 0, val: 50, variables: {}, flags: [], history: [] }; 
+            currentSceneKey = ""; 
+            updateUI(); 
+            startScreen.classList.remove("hidden"); 
+            gameInterface.classList.add("hidden"); 
+            document.body.classList.remove("ending"); 
+        }
+        
+        function startGame() { 
+    // 用户点击开始阅读时，预加载所有音频（获取播放权限）
+    if (barAudio) {
+        barAudio.play().then(() => { barAudio.pause(); barAudio.currentTime = 0; }).catch(e=>{});
+    }
+    if (lakeAudio) {
+        lakeAudio.play().then(() => { lakeAudio.pause(); lakeAudio.currentTime = 0; }).catch(e=>{});
+    }
+    if (rainAudio) {
+        rainAudio.play().then(() => { rainAudio.pause(); rainAudio.currentTime = 0; }).catch(e=>{});
+    }
+    if (ambianceAudio) {
+        ambianceAudio.play().then(() => { ambianceAudio.pause(); ambianceAudio.currentTime = 0; }).catch(e=>{});
+    }
+    if (barSoftAudio) {
+        barSoftAudio.play().then(() => { barSoftAudio.pause(); barSoftAudio.currentTime = 0; }).catch(e=>{});
+    }
+    
+    gameState = { currentNodeId: "start_choice", segmentIndex: 0, val: 50, variables: {}, flags: [], history: [] }; 
+    currentSceneKey = ""; 
+    updateUI(); 
+    startScreen.classList.add("hidden"); 
+    gameInterface.classList.remove("hidden"); 
+    renderNode("start_choice"); 
+}
+        
+        function escapeHtml(t) { 
+            if (!t) return ""; 
+            return t.replace(/[&<>]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[m])); 
+        }
+        
+        startBtn.onclick = startGame;
+        resetGameBtn.onclick = () => { if(confirm("返回首页会丢失当前进度")) resetGame(); };
+        saveCurrentBtn.onclick = saveGameState;
+        backBtn.onclick = goBack;
+        continueArea.onclick = nextSegment;
+        document.getElementById("startClearSavesBtn").onclick = () => { if(confirm("清除所有存档吗？")) { saves = []; saveSaves(); } };
+        
+        initAudio();
+        loadAchievements();
+        loadSaves();
+        updateUI();
+        console.log("游戏已加载，成就系统已就绪。选择马蒂亚斯或弗洛里安视角后会立即解锁对应成就。");
+    </script>
+</body>
+</html>
